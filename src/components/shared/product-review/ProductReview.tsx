@@ -1,4 +1,5 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { ProductsData } from "../../../feature/types/product-review";
 import { getImage } from "../../../utils/get-image";
@@ -9,29 +10,50 @@ interface ProductsReviewProps {
   products: ProductsData;
 }
 
+const STORAGE_KEY = "bundle-review-quantities";
+
 export default function ProductsReview({ products }: ProductsReviewProps) {
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+
+  // Restore quantities from LocalStorage
+  const [quantities, setQuantities] = useState<Record<string, number>>(() => {
+    try {
+      const savedQuantities = localStorage.getItem(STORAGE_KEY);
+
+      return savedQuantities
+        ? JSON.parse(savedQuantities)
+        : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Save quantities whenever they change
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(quantities));
+  }, [quantities]);
 
   const getQuantity = (key: string) => quantities[key] ?? 1;
 
   const increaseQuantity = (key: string) => {
     setQuantities((prev) => ({
       ...prev,
-      [key]: getQuantity(key) + 1,
+      [key]: (prev[key] ?? 1) + 1,
     }));
   };
 
   const decreaseQuantity = (key: string) => {
     setQuantities((prev) => ({
       ...prev,
-      [key]: Math.max(1, getQuantity(key) - 1),
+      [key]: Math.max(1, (prev[key] ?? 1) - 1),
     }));
   };
 
   return (
     <div className="w-full min-[1737px]:flex min-[1737px]:items-start min-[1737px]:gap-10">
+
       {/* Left Side */}
       <div className="w-full space-y-6 min-[1737px]:w-[552px] min-[1737px]:shrink-0">
+
         {products.map((category) => (
           <section
             key={category.types}
@@ -42,14 +64,16 @@ export default function ProductsReview({ products }: ProductsReviewProps) {
             </h3>
 
             <div className="space-y-4">
-              {category.data.map((product, index) => {
-                const key = `${category.types}-${index}`;
+              {category.data.map((product) => {
+
+                const key = `${category.types}-${product.title}`;
 
                 return (
                   <div
                     key={key}
                     className="flex items-center justify-between gap-3"
                   >
+
                     <div className="flex min-w-0 flex-1 items-center gap-4">
                       <div className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-white">
                         <img
@@ -64,6 +88,7 @@ export default function ProductsReview({ products }: ProductsReviewProps) {
                       </h4>
                     </div>
 
+                    {/* Quantity */}
                     <div className="flex shrink-0 items-center gap-3">
                       <button
                         type="button"
@@ -87,6 +112,7 @@ export default function ProductsReview({ products }: ProductsReviewProps) {
                       </button>
                     </div>
 
+                    {/* Price */}
                     <div className="flex w-[65px] shrink-0 flex-col items-end">
                       {product.priceBeforeDiscount && (
                         <span className="font-gilroy text-xs text-side-custom line-through">
@@ -98,6 +124,7 @@ export default function ProductsReview({ products }: ProductsReviewProps) {
                         {product.currentPrice}
                       </span>
                     </div>
+
                   </div>
                 );
               })}
@@ -109,9 +136,10 @@ export default function ProductsReview({ products }: ProductsReviewProps) {
       </div>
 
       {/* Right Side */}
-      <div className="w-full min-[1737px]:w-[486px] min-[1737px]:shrink-0 mt-5">
+      <div className="mt-5 w-full min-[1737px]:w-[486px] min-[1737px]:shrink-0">
         <CheckoutSummary />
       </div>
+
     </div>
   );
 }
