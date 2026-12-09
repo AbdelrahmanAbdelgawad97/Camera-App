@@ -1,12 +1,14 @@
 
 import { cn } from "cn";
 import { Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getImage } from "../../../utils/get-image";
-import type { ProductCardProps } from "../../../feature/types/product-cards";
+import type { ProductCardProps, SavedProductState } from "../../../feature/types/product-cards";
+
 
 
 export default function ProductCard({
+  id,
   name,
   description,
   image,
@@ -15,17 +17,87 @@ export default function ProductCard({
   variants,
   save,
 }: ProductCardProps) {
-  const [quantity, setQuantity] = useState<number>(0);
-  const [selectedVariant, setSelectedVariant] = useState<boolean | null>(false);
-  const [selectedCamera, setSelectedCamera] = useState<number | null>(null);
+
+  const storageKey = `bundle-product-${id}`;
+
+  // Restore saved data
+  const [productState, setProductState] = useState<SavedProductState>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+
+      return saved
+        ? JSON.parse(saved)
+        : {
+            selected: false,
+            selectedCamera: null,
+            quantities: {},
+          };
+    } catch {
+      return {
+        selected: false,
+        selectedCamera: null,
+        quantities: {},
+      };
+    }
+  });
+
+  // Save every change
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(productState));
+  }, [storageKey, productState]);
+
+  const { selected, selectedCamera, quantities } = productState;
+
+  // Each variant has its own quantity
+  const activeQuantityKey =
+    variants && variants.length > 0
+      ? String(selectedCamera ?? 0)
+      : "default";
+
+  const quantity = quantities[activeQuantityKey] ?? 0;
+
+  // Update product selection
+  const toggleSelection = () => {
+    setProductState((prev) => ({
+      ...prev,
+      selected: !prev.selected,
+    }));
+  };
+
+  // Update variant
+  const handleVariantChange = (index: number) => {
+    setProductState((prev) => ({
+      ...prev,
+      selectedCamera: index,
+    }));
+  };
+
+  // Update quantity
+  const handleQuantityChange = (newQuantity: number) => {
+    setProductState((prev) => ({
+      ...prev,
+      quantities: {
+        ...prev.quantities,
+        [activeQuantityKey]: Math.max(0, newQuantity),
+      },
+    }));
+  };
 
   return (
-    <button
-      onClick={() => setSelectedVariant((prev) => !prev)}
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={toggleSelection}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleSelection();
+        }
+      }}
       className={cn(
         "flex w-[361.5px] h-[159px] items-center gap-[19px] rounded-[10px] border-2 bg-white p-[11px] cursor-pointer",
         "min-[1737px]:w-[224.6px] min-[1737px]:h-[331.1px] min-[1737px]:flex-col min-[1737px]:items-stretch min-[1737px]:justify-start min-[1737px]:gap-[19px] min-[1737px]:px-[11px] min-[1737px]:py-[15px]",
-        selectedVariant && "border-border-primary"
+        selected && "border-border-primary"
       )}
     >
       {/* Product Image */}
@@ -37,7 +109,7 @@ export default function ProductCard({
       >
         <div className="text-start">
           {save && (
-            <div className="flex  h-[19px] w-[65px] items-center justify-center rounded-[10px] bg-background-primary px-[6px] py-[2px] text-[12px] font-semibold leading-none text-white">
+            <div className="flex h-[19px] w-[65px] items-center justify-center rounded-[10px] bg-background-primary px-[6px] py-[2px] text-[12px] font-semibold leading-none text-white">
               {save}
             </div>
           )}
@@ -66,21 +138,26 @@ export default function ProductCard({
 
           <p className="mt-2 line-clamp-3 text-[11px] leading-[15px] text-side-custom min-[1737px]:text-[10px] min-[1737px]:leading-[13px]">
             {description}{" "}
-            <a href="" className="text-text-link">
+            <a
+              href="#"
+              onClick={(e) => e.stopPropagation()}
+              className="text-text-link"
+            >
               Learn More
             </a>
           </p>
         </div>
 
-        {/* Colors */}
+        {/* Variants */}
         {variants && variants.length > 0 && (
           <div className="flex gap-2 min-[1737px]:w-full min-[1737px]:gap-1">
             {variants.map((variant, index) => (
               <button
+                type="button"
                 key={variant.name}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSelectedCamera(index);
+                  handleVariantChange(index);
                 }}
                 className={cn(
                   "flex items-center gap-1 rounded-[5px] border-2 border-gray-200 p-[6px] text-[10px]",
@@ -94,7 +171,6 @@ export default function ProductCard({
                   alt={variant.name}
                   className="h-4 w-4 object-contain min-[1737px]:h-3 min-[1737px]:w-3"
                 />
-                
               </button>
             ))}
           </div>
@@ -104,9 +180,10 @@ export default function ProductCard({
         <div className="flex items-center justify-between min-[1737px]:gap-1">
           <div className="flex items-center gap-2 min-[1737px]:gap-1">
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setQuantity((prev) => Math.max(prev - 1, 0));
+                handleQuantityChange(quantity - 1);
               }}
               disabled={quantity === 0}
               className="flex h-[19px] w-[19px] items-center justify-center rounded border border-gray-200 disabled:opacity-40 min-[1737px]:h-[17px] min-[1737px]:w-[17px]"
@@ -119,9 +196,10 @@ export default function ProductCard({
             </span>
 
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setQuantity((prev) => prev + 1);
+                handleQuantityChange(quantity + 1);
               }}
               className="flex h-[19px] w-[19px] items-center justify-center rounded bg-light-blue min-[1737px]:h-[17px] min-[1737px]:w-[17px]"
             >
@@ -129,7 +207,7 @@ export default function ProductCard({
             </button>
           </div>
 
-          <div className="flex flex-row items-center gap-1 min-[1737px]:flex-row min-[1737px]:gap-1">
+          <div className="flex flex-row items-center gap-1">
             {priceBeforediscount && (
               <span className="font-gilroy text-[15px] text-danger-custom line-through min-[1737px]:text-[10px]">
                 ${priceBeforediscount.toFixed(2)}
@@ -142,6 +220,6 @@ export default function ProductCard({
           </div>
         </div>
       </div>
-    </button>
+    </div>
   );
 }

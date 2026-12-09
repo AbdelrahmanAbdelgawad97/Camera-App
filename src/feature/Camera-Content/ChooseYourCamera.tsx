@@ -9,6 +9,7 @@ export default function ChooseYourCamera() {
       <div className="flex flex-wrap gap-4">
         {cameras.map((camera) => (
           <ProductCard
+            id={camera.id}
             key={camera.id}
             name={camera.name}
             description={camera.description}
