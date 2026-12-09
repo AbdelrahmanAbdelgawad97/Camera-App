@@ -1,0 +1,48 @@
+[
+    {
+        "types": "camera",
+        "data": [
+            {
+            "photo": "1.png",
+            "title": "Wyze Cam v4",
+            "priceBeforeDiscount": "$35.98",
+            "currentPrice": "$27.98"
+            },
+            {
+            "photo": "4.png",
+            "title": "Wyze Cam Pan v3",
+            "priceBeforeDiscount": "$57.98",
+            "currentPrice": "$47.98"
+            }
+        ]
+    },
+
+    {
+        "types": "sensors",
+        "data": [
+            {
+            "photo": "12.png",
+            "title": "Wyze Sense Motion Sensor",
+            "currentPrice": "$59.98"
+            },
+            {
+            "photo": "13.png",
+            "title": "Wyze Sense Hub (Required)",
+            "priceBeforeDiscount": "$29.92",
+            "currentPrice": "FREE"
+            }
+        ]
+    },
+
+    {
+        "types": "accessories",
+        "data": [
+            {
+            "photo": "14.png",
+            "title": "Wyze Sense Hub (Required)",
+            "priceBeforeDiscount": "$29.92",
+            "currentPrice": "$41.96"
+            }
+        ]
+    }
+]
